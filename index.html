@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title></title>
 <style>
@@ -81,7 +82,7 @@
 <body>
 
 <div class="card" id="ask">
-  <img class="photo" src="liza.webp" alt="Liza">
+  <img class="photo" alt="">
   <h1><em>Liza</em>, will you go on a date with me?</h1>
   <p id="sub"></p>
   <div class="buttons" id="buttons">
@@ -91,7 +92,7 @@
 </div>
 
 <div class="card" id="done">
-  <img class="photo" src="liza.webp" alt="Liza">
+  <img class="photo" alt="">
   <h1>You made the right choice, well done <em>♥</em></h1>
   <p>Enter your email to confirm.</p>
   <form id="mailForm" novalidate>
@@ -104,12 +105,14 @@
 <canvas id="fx"></canvas>
 
 <div class="card" id="thanks">
-  <img class="photo" src="liza.webp" alt="Liza">
+  <img class="photo" alt="">
   <h1>It's a date <em>♥</em></h1>
   <p>I'll text you soon.</p>
 </div>
 
 <script>
+  // the photo is added only in a real browser, so link previews (Instagram, WhatsApp) can't pick it up
+  document.querySelectorAll('img.photo').forEach(i => { i.src = ['p', 'webp'].join('.'); });
   // ⚠️ აქ ჩაწერე შენი Gmail (ბრჭყალებს შორის)
   const EMAIL = "1kharitonashvili.luka@gmail.com";
 
