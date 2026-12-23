@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Liza, I have a question</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { min-height:100%; }
+  body {
+    font-family: -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: linear-gradient(160deg, #fff5f8 0%, #fde4ec 55%, #f9cddb 100%);
+    background-attachment: fixed;
+    color:#3b1a27;
+    min-height:100vh; min-height:100dvh;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px 16px;
+    user-select:none; -webkit-user-select:none;
+    overflow-x:hidden;
+  }
+  .heart { position:fixed; bottom:-30px; color:#f48fb1; opacity:.4; pointer-events:none; z-index:0; animation:rise linear forwards; }
+  @keyframes rise { to { transform:translateY(-110vh) rotate(20deg); opacity:0; } }
+
+  .card {
+    position:relative; z-index:1; text-align:center;
+    width:100%; max-width:380px;
+    padding:32px 24px 30px;
+    background:rgba(255,255,255,.88); border-radius:26px;
+    box-shadow:0 18px 50px rgba(190, 60, 110, .18);
+  }
+  .photo {
+    display:block; margin:0 auto;
+    width:128px; height:128px; border-radius:50%; object-fit:cover; object-position:50% 22%;
+    border:4px solid #fff; box-shadow:0 0 0 3px #f06292, 0 8px 24px rgba(240,98,146,.3);
+  }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size:26px; font-weight:500; line-height:1.25; margin-top:22px; }
+  h1 em { color:#e04f86; font-style:italic; }
+  #sub { font-size:14px; color:#b07489; height:20px; line-height:20px; margin-top:10px; }
+
+  /* button area: everything stays inside it */
+  .buttons {
+    position:relative; margin-top:18px;
+    display:flex; gap:14px; justify-content:center; align-items:flex-start;
+    transition:height .25s ease;
+  }
+  button { font-family:inherit; font-weight:600; border-radius:999px; cursor:pointer; white-space:nowrap; line-height:1; }
+  #yes {
+    font-size:17px; padding:.85em 2em;
+    background:linear-gradient(135deg, #f06292, #e04f86); color:#fff; border:none;
+    box-shadow:0 8px 20px rgba(224,79,134,.3);
+    transition:font-size .25s ease;
+  }
+  #no {
+    font-size:17px; padding:.85em 1.8em;
+    background:#fff; color:#8a5a6b; border:1px solid #efc3d2;
+  }
+  #no.free { position:absolute; left:0; top:0; transition:left .2s ease, top .2s ease; }
+
+  #done, #thanks { display:none; }
+  #done p, #thanks p { color:#b07489; font-size:15px; margin-top:10px; }
+  #mailForm { margin-top:20px; display:flex; flex-direction:column; gap:12px; }
+  #mail {
+    font-family:inherit; font-size:16px; color:#3b1a27; text-align:center;
+    width:100%; padding:14px 16px; border-radius:14px;
+    border:1px solid #efc3d2; background:#fff; outline:none;
+    user-select:text; -webkit-user-select:text;
+  }
+  #mail:focus { border-color:#e04f86; box-shadow:0 0 0 3px rgba(224,79,134,.15); }
+  #send {
+    font-size:17px; padding:15px; width:100%;
+    background:linear-gradient(135deg, #f06292, #e04f86); color:#fff; border:none;
+    box-shadow:0 8px 20px rgba(224,79,134,.3);
+  }
+  #send:disabled { opacity:.6; cursor:default; }
+  #err { color:#d64571; font-size:13px; min-height:18px; margin-top:-4px; }
+</style>
+</head>
+<body>
+
+<div class="card" id="ask">
+  <img class="photo" src="liza.webp" alt="Liza">
+  <h1><em>Liza</em>, will you go on a date with me?</h1>
+  <p id="sub"></p>
+  <div class="buttons" id="buttons">
+    <button id="yes">Yes</button>
+    <button id="no">No</button>
+  </div>
+</div>
+
+<div class="card" id="done">
+  <img class="photo" src="liza.webp" alt="Liza">
+  <h1>You made the right choice, well done <em>♥</em></h1>
+  <p>Enter your email to confirm.</p>
+  <form id="mailForm" novalidate>
+    <input id="mail" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com">
+    <div id="err"></div>
+    <button id="send" type="submit">Confirm</button>
+  </form>
+</div>
+
+<div class="card" id="thanks">
+  <img class="photo" src="liza.webp" alt="Liza">
+  <h1>It's a date <em>♥</em></h1>
+  <p>I'll text you soon.</p>
+</div>
+
+<script>
+  // ⚠️ აქ ჩაწერე შენი Gmail (ბრჭყალებს შორის)
+  const EMAIL = "1kharitonashvili.luka@gmail.com";
+
+  const yes  = document.getElementById('yes');
+  const no   = document.getElementById('no');
+  const sub  = document.getElementById('sub');
+  const area = document.getElementById('buttons');
+  const lines = ["Are you sure?", "Think again", "Nope, wrong button", "Still trying?", "Just press Yes", "You can't catch it"];
+  const GAP = 14;
+  let tries = 0, lastMove = 0, slot = null;
+
+  // soft hearts in the background
+  setInterval(() => {
+    const h = document.createElement('div');
+    h.className = 'heart'; h.textContent = '♥';
+    h.style.left = Math.random() * 100 + 'vw';
+    h.style.fontSize = (12 + Math.random() * 14) + 'px';
+    h.style.animationDuration = (6 + Math.random() * 5) + 's';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 12000);
+  }, 1000);
+
+  // Yes size for the current try, never wider than the card
+  function growYes() {
+    yes.style.transition = 'none';
+    let fs = Math.min(17 + tries * 3, 44);
+    yes.style.fontSize = fs + 'px';
+    while (yes.offsetWidth > area.clientWidth && fs > 17) { fs -= 1; yes.style.fontSize = fs + 'px'; }
+  }
+
+  // free spots for No: beside Yes if there is room, otherwise in the row under it
+  function slots() {
+    const W = area.clientWidth, yw = yes.offsetWidth, yh = yes.offsetHeight;
+    const nw = no.offsetWidth, nh = no.offsetHeight;
+    const yl = (W - yw) / 2, midY = (yh - nh) / 2;
+    const s = [];
+    if (yl - GAP - nw >= 0) s.push({ id:'left',  x: yl - GAP - nw, y: midY });
+    if (yl + yw + GAP + nw <= W) s.push({ id:'right', x: yl + yw + GAP, y: midY });
+    const by = yh + GAP;
+    s.push({ id:'below-left',   x: 0,            y: by });
+    s.push({ id:'below-middle', x: (W - nw) / 2, y: by });
+    s.push({ id:'below-right',  x: W - nw,       y: by });
+    return s;
+  }
+
+  function layout() {
+    area.style.height = (yes.offsetHeight + GAP + no.offsetHeight) + 'px';
+    if (slot) { no.style.left = slot.x + 'px'; no.style.top = slot.y + 'px'; }
+  }
+
+  function moveNo(px, py) {
+    const now = Date.now();
+    if (now - lastMove < 150) return;
+    lastMove = now;
+    tries++;
+    sub.textContent = lines[Math.min(tries - 1, lines.length - 1)];
+
+    if (!no.classList.contains('free')) {          // first press: take No out of the row
+      const a = area.getBoundingClientRect(), n = no.getBoundingClientRect();
+      no.classList.add('free');
+      no.style.left = (n.left - a.left) + 'px';
+      no.style.top  = (n.top  - a.top)  + 'px';
+    }
+    growYes();
+
+    // pick the spot farthest from where she pressed (never the same spot)
+    const a = area.getBoundingClientRect();
+    let best = null, bestD = -1;
+    for (const s of slots()) {
+      if (slot && s.id === slot.id) continue;
+      const d = Math.hypot(a.left + s.x + no.offsetWidth / 2 - px, a.top + s.y + no.offsetHeight / 2 - py);
+      if (d > bestD) { bestD = d; best = s; }
+    }
+    slot = best;
+    layout();
+  }
+
+  window.addEventListener('resize', () => {
+    if (!slot) return;
+    growYes();
+    slot = slots().find(x => x.id === slot.id) || slots().find(x => x.id === 'below-middle');
+    layout();
+  });
+
+  // Only a real press on No makes it run (click on computer, tap on phone)
+  const flee = e => { e.preventDefault(); const p = e.touches ? e.touches[0] : e; moveNo(p.clientX, p.clientY); };
+  no.addEventListener('touchstart', flee, { passive:false });
+  no.addEventListener('mousedown', flee);
+  no.addEventListener('click', e => e.preventDefault());
+
+  // Yes -> ask for her email
+  yes.addEventListener('click', () => {
+    document.getElementById('ask').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+    setTimeout(() => document.getElementById('mail').focus(), 50);
+  });
+
+  // Confirm -> send "this email said yes" to you, then show the thank-you card
+  const form = document.getElementById('mailForm');
+  const mail = document.getElementById('mail');
+  const send = document.getElementById('send');
+  const err  = document.getElementById('err');
+  mail.addEventListener('input', () => { err.textContent = ''; });
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const her = mail.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(her)) { err.textContent = "Please enter a valid email"; mail.focus(); return; }
+    send.disabled = true;
+    // FormSubmit can take over a minute to answer, so the request is sent with keepalive
+    // (it finishes even if she closes the page) and she sees the thank-you card right away.
+    fetch(`https://formsubmit.co/ajax/${EMAIL}`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          _subject: `💖 ${her} დაგიდასტურა პაემანზე წამოსვლა!`,
+          _template: "box",
+          _captcha: "false",
+          _replyto: her,
+          "პასუხი": `${her}-მა დაგიდასტურა პაემანზე წამოსვლა ✅`,
+          "მისი იმეილი": her,
+          "No-ს დაჭერის ცდები": String(tries),
+          "დრო": new Date().toLocaleString('ka-GE')
+        })
+    }).catch(() => {});
+    setTimeout(() => {
+      document.getElementById('done').style.display = 'none';
+      document.getElementById('thanks').style.display = 'block';
+    }, 600);
+  });
+</script>
+</body>
+</html>
