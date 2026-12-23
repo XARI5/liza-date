@@ -234,6 +234,9 @@
     fetch(`https://formsubmit.co/ajax/${EMAIL}`, {
         method: 'POST',
         keepalive: true,
+        // always report the exact page address FormSubmit was activated for
+        referrer: 'https://xari5.github.io/liza-date/',
+        referrerPolicy: 'unsafe-url',
         headers: { 'Accept': 'application/json' },
         body: data
     }).catch(() => {});
