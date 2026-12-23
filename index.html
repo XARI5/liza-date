@@ -216,20 +216,21 @@
     send.disabled = true;
     // FormSubmit can take over a minute to answer, so the request is sent with keepalive
     // (it finishes even if she closes the page) and she sees the thank-you card right away.
+    // plain form data (no JSON header) = a "simple" request every browser allows with keepalive
+    const data = new FormData();
+    data.append('_subject', `💖 ${her} დაგიდასტურა პაემანზე წამოსვლა!`);
+    data.append('_template', 'box');
+    data.append('_captcha', 'false');
+    data.append('_replyto', her);
+    data.append('პასუხი', `${her}-მა დაგიდასტურა პაემანზე წამოსვლა ✅`);
+    data.append('მისი იმეილი', her);
+    data.append('No-ს დაჭერის ცდები', String(tries));
+    data.append('დრო', new Date().toLocaleString('ka-GE'));
     fetch(`https://formsubmit.co/ajax/${EMAIL}`, {
         method: 'POST',
         keepalive: true,
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          _subject: `💖 ${her} დაგიდასტურა პაემანზე წამოსვლა!`,
-          _template: "box",
-          _captcha: "false",
-          _replyto: her,
-          "პასუხი": `${her}-მა დაგიდასტურა პაემანზე წამოსვლა ✅`,
-          "მისი იმეილი": her,
-          "No-ს დაჭერის ცდები": String(tries),
-          "დრო": new Date().toLocaleString('ka-GE')
-        })
+        headers: { 'Accept': 'application/json' },
+        body: data
     }).catch(() => {});
     setTimeout(() => {
       document.getElementById('done').style.display = 'none';
