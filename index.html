@@ -73,6 +73,9 @@
   }
   #send:disabled { opacity:.6; cursor:default; }
   #err { color:#d64571; font-size:13px; min-height:18px; margin-top:-4px; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  #thanks h1 { animation: pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes pop { from { transform:scale(.4); opacity:0; } to { transform:scale(1); opacity:1; } }
 </style>
 </head>
 <body>
@@ -97,6 +100,8 @@
     <button id="send" type="submit">Confirm</button>
   </form>
 </div>
+
+<canvas id="fx"></canvas>
 
 <div class="card" id="thanks">
   <img class="photo" src="liza.webp" alt="Liza">
@@ -235,8 +240,75 @@
     setTimeout(() => {
       document.getElementById('done').style.display = 'none';
       document.getElementById('thanks').style.display = 'block';
+      fireworks();
     }, 600);
   });
+
+  // fireworks + falling hearts over the whole screen for ~7 seconds
+  function fireworks() {
+    const c = document.getElementById('fx'), ctx = c.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.setTransform(dpr,0,0,dpr,0,0); };
+    size(); addEventListener('resize', size);
+    const colors = ['#ff2e7e','#e0115f','#ff9f1c','#ff4040','#9b5de5','#f15bb5','#00bbf9'];
+    const parts = [], rockets = [];
+    const end = performance.now() + 7000;
+
+    function burst(x, y) {
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      const heart = Math.random() < .35, n = heart ? 60 : 70;
+      for (let i = 0; i < n; i++) {
+        let vx, vy;
+        if (heart) {                                   // heart-shaped burst
+          const t = (i / n) * Math.PI * 2;
+          vx = 16 * Math.pow(Math.sin(t), 3) * .32;
+          vy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) * .32;
+        } else {
+          const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 4.5;
+          vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+        }
+        parts.push({ x, y, vx, vy, life: 1, col: Math.random() < .15 ? '#ffd166' : col, r: 1.6 + Math.random() * 1.6 });
+      }
+    }
+    function launch() {
+      rockets.push({ x: innerWidth * (.15 + Math.random() * .7), y: innerHeight + 10,
+                     vy: -(innerHeight / 55) - Math.random() * 3, ty: innerHeight * (.15 + Math.random() * .35) });
+    }
+    burst(innerWidth / 2, innerHeight * .3);          // first one right away
+    let lastLaunch = 0;
+
+    (function frame(now) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+      ctx.globalCompositeOperation = 'source-over';
+      if (now < end && now - lastLaunch > 380) { launch(); lastLaunch = now; }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]; r.y += r.vy; r.vy *= .985;
+        ctx.fillStyle = '#e0115f'; ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, 7); ctx.fill();
+        if (r.y <= r.ty || r.vy > -1.5) { burst(r.x, r.y); rockets.splice(i, 1); }
+      }
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i]; p.x += p.vx; p.y += p.vy; p.vx *= .975; p.vy = p.vy * .975 + .06; p.life -= .012;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (now < end || parts.length || rockets.length) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    })(performance.now());
+
+    for (let i = 0; i < 40; i++) setTimeout(() => {   // a shower of hearts too
+      const h = document.createElement('div');
+      h.className = 'heart'; h.textContent = '♥';
+      h.style.left = Math.random() * 100 + 'vw';
+      h.style.fontSize = (16 + Math.random() * 22) + 'px';
+      h.style.opacity = .8; h.style.zIndex = 6;
+      h.style.animationDuration = (3 + Math.random() * 3) + 's';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 7000);
+    }, i * 120);
+  }
 </script>
 </body>
 </html>
