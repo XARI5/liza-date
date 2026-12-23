@@ -115,15 +115,8 @@
   document.querySelectorAll('img.photo').forEach(i => { i.src = ['p', 'webp'].join('.'); });
   // ⚠️ აქ ჩაწერე შენი Gmail (ბრჭყალებს შორის)
   const EMAIL = "1kharitonashvili.luka@gmail.com";
-  // backup channel: every event also goes to this private ntfy.sh topic (no account needed)
-  const NTFY = "https://ntfy.sh/lk-9b43dcc88bb71e7e";
-  function notify(title, text) {
-    const url = NTFY + "?title=" + encodeURIComponent(title) + "&tags=heart";
-    try {
-      if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([text], { type: 'text/plain' }))) return;
-    } catch (e) {}
-    fetch(url, { method: 'POST', body: text, keepalive: true }).catch(() => {});
-  }
+  // second email service (Web3Forms) so one outage can't lose her answer
+  const WEB3FORMS_KEY = "PUT_WEB3FORMS_KEY_HERE";
 
   const yes  = document.getElementById('yes');
   const no   = document.getElementById('no');
@@ -214,7 +207,6 @@
 
   // Yes -> ask for her email
   yes.addEventListener('click', () => {
-    notify("Liza pressed YES", `She pressed Yes. Tries on No: ${tries}. Now entering her email...`);
     document.getElementById('ask').style.display = 'none';
     document.getElementById('done').style.display = 'block';
     setTimeout(() => document.getElementById('mail').focus(), 50);
@@ -232,7 +224,6 @@
     const her = mail.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(her)) { err.textContent = "Please enter a valid email"; mail.focus(); return; }
     send.disabled = true;
-    notify(`${her} confirmed the date`, `${her} დაგიდასტურა პაემანზე წამოსვლა ✅\nNo-ს დაჭერის ცდები: ${tries}\nდრო: ${new Date().toLocaleString('ka-GE')}`);
     // FormSubmit can take over a minute to answer, so the request is sent with keepalive
     // (it finishes even if she closes the page) and she sees the thank-you card right away.
     // plain form data (no JSON header) = a "simple" request every browser allows with keepalive
@@ -254,6 +245,18 @@
         headers: { 'Accept': 'application/json' },
         body: data
     }).catch(() => {});
+    if (!WEB3FORMS_KEY.startsWith('PUT_')) {
+      const w = new FormData();
+      w.append('access_key', WEB3FORMS_KEY);
+      w.append('subject', `💖 ${her} დაგიდასტურა პაემანზე წამოსვლა!`);
+      w.append('from_name', 'Date page');
+      w.append('replyto', her);
+      w.append('პასუხი', `${her}-მა დაგიდასტურა პაემანზე წამოსვლა ✅`);
+      w.append('მისი იმეილი', her);
+      w.append('No-ს დაჭერის ცდები', String(tries));
+      w.append('დრო', new Date().toLocaleString('ka-GE'));
+      fetch('https://api.web3forms.com/submit', { method: 'POST', keepalive: true, body: w }).catch(() => {});
+    }
     setTimeout(() => {
       document.getElementById('done').style.display = 'none';
       document.getElementById('thanks').style.display = 'block';
