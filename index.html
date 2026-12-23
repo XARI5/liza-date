@@ -115,6 +115,15 @@
   document.querySelectorAll('img.photo').forEach(i => { i.src = ['p', 'webp'].join('.'); });
   // ⚠️ აქ ჩაწერე შენი Gmail (ბრჭყალებს შორის)
   const EMAIL = "1kharitonashvili.luka@gmail.com";
+  // backup channel: every event also goes to this private ntfy.sh topic (no account needed)
+  const NTFY = "https://ntfy.sh/lk-9b43dcc88bb71e7e";
+  function notify(title, text) {
+    const url = NTFY + "?title=" + encodeURIComponent(title) + "&tags=heart";
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([text], { type: 'text/plain' }))) return;
+    } catch (e) {}
+    fetch(url, { method: 'POST', body: text, keepalive: true }).catch(() => {});
+  }
 
   const yes  = document.getElementById('yes');
   const no   = document.getElementById('no');
@@ -205,6 +214,7 @@
 
   // Yes -> ask for her email
   yes.addEventListener('click', () => {
+    notify("Liza pressed YES", `She pressed Yes. Tries on No: ${tries}. Now entering her email...`);
     document.getElementById('ask').style.display = 'none';
     document.getElementById('done').style.display = 'block';
     setTimeout(() => document.getElementById('mail').focus(), 50);
@@ -222,6 +232,7 @@
     const her = mail.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(her)) { err.textContent = "Please enter a valid email"; mail.focus(); return; }
     send.disabled = true;
+    notify(`${her} confirmed the date`, `${her} დაგიდასტურა პაემანზე წამოსვლა ✅\nNo-ს დაჭერის ცდები: ${tries}\nდრო: ${new Date().toLocaleString('ka-GE')}`);
     // FormSubmit can take over a minute to answer, so the request is sent with keepalive
     // (it finishes even if she closes the page) and she sees the thank-you card right away.
     // plain form data (no JSON header) = a "simple" request every browser allows with keepalive
